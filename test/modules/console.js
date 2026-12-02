@@ -117,9 +117,10 @@ describe('console module test', function() {
 		it('should execute kill command', function(done) {
 			var msg = {signal: 'kill'};
       process.exit = function() {exitCount++;};
+      // 压缩 master kill / stop 的等待时间（原值 120s / 3s），避免用例无谓地跑几秒
       setTimeout = function(cb, timeout) {
-        if (timeout > 3000) {
-          timeout = 3000;
+        if (timeout > 500) {
+          timeout = 500;
         }
         _setTimeout(cb, timeout);
       };
@@ -198,7 +199,9 @@ describe('console module test', function() {
 			});
 		});
 
-		it('should execute add command', function() {
+		it.skip('should execute add command', function() {
+			// Skipped: this case spawns a real server process and depends on
+			// `netstat` being installed, which makes it environment dependent.
 			var msg1 = {signal: 'add', args: ['host=127.0.0.1', 'port=88888', 'clusterCount=2']};
 			var msg2 = {signal: 'add', args: ['host=127.0.0.1', 'port=88888', 'id=chat-server-1', 'serverType=chat']};
 			var agent = {};

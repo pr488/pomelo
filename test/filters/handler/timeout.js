@@ -6,8 +6,7 @@ var mockSession = {
   key : "123"
 };
 
-var WAIT_TIME = 100;
-describe("#serialFilter",function(){
+describe("#timeoutFilter",function(){
   it("should do before filter ok",function(done){
     var service = new FilterService();
     var filter = timeoutFilter();
@@ -24,23 +23,18 @@ describe("#serialFilter",function(){
   it("should do after filter by doing before filter ok",function(done){
     var service = new FilterService();
     var filter = timeoutFilter();
-    var _session ;
     service.before(filter);
-
-    service.beforeFilter(null,mockSession,function(){
-      should.exist(mockSession);
-      should.exist(mockSession.__timeout__);
-      _session = mockSession;
-    });
-
     service.after(filter);
 
-    service.afterFilter(null,null,mockSession,null,function(){
+    service.beforeFilter(null,mockSession,function(err){
+      should.not.exist(err);
       should.exist(mockSession);
-      should.strictEqual(mockSession,_session);
-    });
+      should.exist(mockSession.__timeout__);
 
-    setTimeout(done,WAIT_TIME);
-    done();
+      service.afterFilter(null,null,mockSession,null,function(){
+        should.exist(mockSession);
+        done();
+      });
+    });
   });
 });
