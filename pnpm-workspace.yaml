@@ -1,0 +1,5 @@
+packages:
+  - '.'
+
+patchedDependencies:
+  pomelo-admin@1.0.1: patches/pomelo-admin@1.0.1.patch

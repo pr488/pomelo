@@ -9,8 +9,7 @@
   "scripts": {
     "test": "mocha",
     "coverage": "c8 mocha",
-    "lint": "jshint lib",
-    "postinstall": "patch-package"
+    "lint": "jshint lib"
   },
   "bugs": {
     "url": "https://github.com/NetEase/pomelo/issues"
@@ -57,7 +56,7 @@
     "jshint": "^2.13.6",
     "mocha": "^12.0.0",
     "muk": "^0.5.3",
-    "patch-package": "^8.0.0",
     "should": "^3.3.1"
-  }
+  },
+  "packageManager": "pnpm@12.25.1"
 }

@@ -1,7 +1,7 @@
-diff --git a/node_modules/pomelo-admin/lib/modules/profiler.js b/node_modules/pomelo-admin/lib/modules/profiler.js
+diff --git a/lib/modules/profiler.js b/lib/modules/profiler.js
 index c5f5cee..4703cd0 100644
---- a/node_modules/pomelo-admin/lib/modules/profiler.js
-+++ b/node_modules/pomelo-admin/lib/modules/profiler.js
+--- a/lib/modules/profiler.js
++++ b/lib/modules/profiler.js
 @@ -45,7 +45,7 @@ Module.prototype.monitorHandler = function(agent, msg, cb) {
  		}
  	} else {
@@ -11,10 +11,10 @@ index c5f5cee..4703cd0 100644
  		var name = appBase + '/logs/' + utils.format(new Date()) + '.log';
  		var log = fs.createWriteStream(name, {'flags': 'a'});
  		var data;
-diff --git a/node_modules/pomelo-admin/lib/monitor/monitorAgent.js b/node_modules/pomelo-admin/lib/monitor/monitorAgent.js
+diff --git a/lib/monitor/monitorAgent.js b/lib/monitor/monitorAgent.js
 index faca88a..ebca1a8 100644
---- a/node_modules/pomelo-admin/lib/monitor/monitorAgent.js
-+++ b/node_modules/pomelo-admin/lib/monitor/monitorAgent.js
+--- a/lib/monitor/monitorAgent.js
++++ b/lib/monitor/monitorAgent.js
 @@ -179,7 +179,10 @@ MonitorAgent.prototype.close = function() {
      return;
    }
@@ -27,10 +27,10 @@ index faca88a..ebca1a8 100644
  };
  
  /**
-diff --git a/node_modules/pomelo-admin/lib/protocol/mqtt/mqttClient.js b/node_modules/pomelo-admin/lib/protocol/mqtt/mqttClient.js
+diff --git a/lib/protocol/mqtt/mqttClient.js b/lib/protocol/mqtt/mqttClient.js
 index 36348b9..a29de47 100644
---- a/node_modules/pomelo-admin/lib/protocol/mqtt/mqttClient.js
-+++ b/node_modules/pomelo-admin/lib/protocol/mqtt/mqttClient.js
+--- a/lib/protocol/mqtt/mqttClient.js
++++ b/lib/protocol/mqtt/mqttClient.js
 @@ -118,6 +118,9 @@ MqttClient.prototype.connect = function(host, port, cb) {
  }
  
@@ -52,10 +52,10 @@ index 36348b9..a29de47 100644
  }
  
  MqttClient.prototype.exit = function() {
-diff --git a/node_modules/pomelo-admin/lib/protocol/mqtt/mqttServer.js b/node_modules/pomelo-admin/lib/protocol/mqtt/mqttServer.js
+diff --git a/lib/protocol/mqtt/mqttServer.js b/lib/protocol/mqtt/mqttServer.js
 index 3c76d4b..fd9be19 100644
---- a/node_modules/pomelo-admin/lib/protocol/mqtt/mqttServer.js
-+++ b/node_modules/pomelo-admin/lib/protocol/mqtt/mqttServer.js
+--- a/lib/protocol/mqtt/mqttServer.js
++++ b/lib/protocol/mqtt/mqttServer.js
 @@ -22,6 +22,7 @@ MqttServer.prototype.listen = function(port) {
  	}
  
@@ -64,10 +64,10 @@ index 3c76d4b..fd9be19 100644
  
  	var self = this;
  
-diff --git a/node_modules/pomelo-admin/lib/util/utils.js b/node_modules/pomelo-admin/lib/util/utils.js
+diff --git a/lib/util/utils.js b/lib/util/utils.js
 index 7afbb58..2bbdd79 100644
---- a/node_modules/pomelo-admin/lib/util/utils.js
-+++ b/node_modules/pomelo-admin/lib/util/utils.js
+--- a/lib/util/utils.js
++++ b/lib/util/utils.js
 @@ -5,6 +5,18 @@ var fs = require('fs');
  
  var utils = module.exports;
