@@ -1,0 +1,13 @@
+{
+  "spec": [
+    "test/*.js",
+    "test/filters/**/*.js",
+    "test/manager/taskManager.js",
+    "test/modules/*.js",
+    "test/remote/*.js",
+    "test/service/*.js",
+    "test/util/*.js"
+  ],
+  "timeout": 5000,
+  "reporter": "spec"
+}
