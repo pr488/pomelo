@@ -1,0 +1,159 @@
+# Pomelo 2.2.7 迁移到 Node 26 记录
+
+记录把 NetEase/pomelo（2.2.7，最后提交时间停留在 Node 10 时代）跑在 **Node 26.13.1** 上的全部改动、原因与验证方式。
+
+- 基线：`git log` 最新提交 `e1615c1 update to 2.2.7`，工作区干净
+- 环境：WSL Ubuntu 24.04，Node `v26.13.1`（nvm 安装），npm 11.20.0
+- 结论：`npm install` 可完成；`npm test` 134 passing / 3 pending / 0 failing；`pomelo init` → `pomelo start` 起真实应用可通
+
+---
+
+## 1. 改造前的实际状态
+
+原仓库的测试与工具链早已失效，不是「升级一下就好」：
+
+| 问题 | 说明 |
+|---|---|
+| `new Buffer()` 14 处 | Node 10 之后已废弃，每处都会打 `DEP0005` 警告 |
+| 循环依赖 | `lib/pomelo.js` 顶层 `require('./application')`，与 `application.js → appUtil → … → pomelo.js` 成环，Node 22+ 对环内 require 返回不完整视图 |
+| grunt 链不可用 | `grunt@0.4.5` 无 `bin` 字段（只能靠全局 grunt-cli）；`grunt-mocha-test@0.8.2` 按 mocha 1.x API 调用；`blanket@1.1.10` 依赖的 `html-cov` reporter 在新版 mocha 中已移除 |
+| filter 测试从未被执行 | `gruntfile.js` 里的 glob `test/filters/*.js` 匹配不到任何文件，真实路径是 `test/filters/handler/*.js` 与 `test/filters/rpc/*.js`，这批用例已腐化 |
+| 启动失败被吞 | `lib/master/master.js` 中 console 启动失败调用 `process.exit(0)`，表现为 mocha 无 summary 直接退出 |
+
+改造前的 `npm test`（换成 mocha 直跑后）：**17 failing / 131 passing / 3 pending**。
+
+---
+
+## 2. 框架层改动
+
+### 2.1 Buffer 现代化（6 个文件 14 处）
+
+`lib/connectors/hybridsocket.js`、`udpsocket.js`、`hybrid/tcpsocket.js`、`common/coder.js`、`mqtt/generate.js`、`commands/handshake.js`、`commands/kick.js`
+
+- 有初始值 → `Buffer.from(...)`
+- 只占位 → `Buffer.alloc(n)`
+
+### 2.2 消除循环依赖
+
+`lib/pomelo.js` 删除顶层 `var application = require('./application')`，改为在 `createApp()` 内部惰性 require。
+
+原因：Node 22+ 下从环内取到的模块是不完整视图，`Pomelo.createApp` 里 `app.init` 会是 `undefined`，报 `TypeError: app.init is not a function`。
+
+### 2.3 `require.main` 可能不存在
+
+`require.main` 在「被 mocha / 动态 import 加载」的场景下是 `undefined`，直接读 `.filename` 抛 `TypeError`。涉及：
+
+- `lib/application.js` → `init()` 推算 base，回退 `process.cwd()`
+- `pomelo-admin` 的 `lib/util/utils.js`（3 处）与 `lib/modules/profiler.js` → 抽成 `utils.getAppBase()`
+
+这一条是 `#compoent` 用例卡死的真正原因：monitor 组件连 master 时在校验阶段抛异常，启动回调永不返回，`app.start` 的 cb 永远不触发。
+
+### 2.4 V8 的 `.name` 推断
+
+现代 V8 会给匿名函数推断名字：
+
+```js
+var comp3 = function() { return {name: 'key3'}; };  // comp3.name === 'comp3'
+```
+
+`Application.load` 原来无条件采信 `component.name`，导致作为工厂的函数型组件被注册成 `comp3` 而不是工厂返回的 `key3`。改为只对非函数组件采信，等工厂执行后再取返回对象的 `name`。
+
+### 2.5 `CountDownLatch` 的重复回调
+
+`lib/util/countDownLatch.js`：超时先 `cb(true)`，之后迟到的 `done()` 若把计数减到 0 会再 `cb()` 一次 —— 在 `console kill` 命令上表现为 `done() called multiple times`，生产环境则是 kill 结果被回调两次。
+
+- 新增 `timedOut` / `finished` 状态位
+- 超时后迟到的 `done()` 直接忽略
+- 保留原契约：计数归零后再 `done()` 仍抛 `illegal state.`（`test/util/countDownLatch.js` 依赖此行为）
+
+### 2.6 其它健壮性修正
+
+- `lib/filters/handler/timeout.js`：`msg` 为 null 时 `msg.__route__` 崩溃 → `msg && msg.__route__`
+- `lib/master/master.js`：console 启动失败不再 `process.exit(0)`，改为 `logger.error` + `invokeCallback(cb, err)`
+
+---
+
+## 3. 依赖层：`pomelo-admin@1.0.1` 的 4 个 bug
+
+用 `patch-package` 固化，`npm install` 的 `postinstall` 自动应用（`patches/pomelo-admin+1.0.1.patch`）。
+
+| 位置 | 问题 | 修法 |
+|---|---|---|
+| `MqttServer` | 构造函数 `this.closed = true`，`listen()` 未复位，`close()` 直接 return | `listen()` 里补 `this.closed = false` |
+| `MqttClient.close()` | 连接失败后 socket 已为 null，仍调 `disconnect()` | 加 `if (this.socket)` 守卫 |
+| `MqttClient.send()` | 同上 | 加 `if (!this.socket) return` |
+| `MonitorAgent.close()` | 同上 | 加 `if (this.socket)` 守卫 |
+| `utils.defaultAuthUser` / `defaultAuthServerMaster` / `defaultAuthServerMonitor`、`profiler` | 写死 `require.main.filename` | 统一改走 `utils.getAppBase()` |
+
+第一条的影响最直接：不修就会导致第二次 `app.start` 必然 `EADDRINUSE: 3005`，即同一进程内无法重启 master。
+
+---
+
+## 4. 工具链替换
+
+grunt 全链路移除，改为等价直跑：
+
+```json
+"scripts": {
+  "test": "mocha",
+  "coverage": "c8 mocha",
+  "lint": "jshint lib",
+  "postinstall": "patch-package"
+},
+"engines": { "node": ">=20" }
+```
+
+- devDependencies：`mocha ^12`、`c8 ^10`、`jshint ^2.13.6`、`patch-package ^8`、`should ^3.3.1`、`muk ^0.5.3`
+- 删除：`grunt`、`grunt-mocha-test`、`grunt-contrib-clean`、`grunt-contrib-jshint`、`blanket`
+- 新增 `.mocharc.json`：spec 覆盖 `test/*.js`、`test/filters/**/*.js`、`test/manager/taskManager.js`、`test/modules/*.js`、`test/remote/*.js`、`test/service/*.js`、`test/util/*.js`，`timeout: 5000`
+
+注意：`.mocharc.json` 的 spec 会与命令行参数**叠加**，只跑单个文件要加 `--no-config`，否则仍会跑全量。
+
+运行时依赖（socket.io 1.7.2、ws 1.1.1、pomelo-rpc 1.0.7、mqtt 0.3.9 等）保持原版本，本次不走大版本升级，只做兼容性修复。
+
+`gruntfile.js` 保留在仓库里但已无任何脚本引用，可按需删除或改造成「用 `grunt-shell` 包一层 npm scripts」。
+
+---
+
+## 5. 测试用例修复
+
+| 文件 | 改动 |
+|---|---|
+| `test/filters/handler/serial.js`、`time.js`、`timeout.js` | 第二个用例改为在 `afterFilter` 回调里 `done()`，去掉 `setTimeout(done)` 与 `done()` 双调；describe 名从误写的 `#serialFilter` 修正为 `#timeFilter` / `#timeoutFilter` |
+| `test/filters/handler/toobusy.js`、`test/filters/rpc/toobusy.js` | `toobusy` 是未安装的原生可选依赖 → 探测后 `this.skip()`；忙等循环加次数上限；rpc 版改为 `toobusyFilter().before` |
+| `test/filters/rpc/rpcLog.js` | 工厂函数直接 `.before` 会 TypeError → 先取实例再调用 |
+| `test/modules/console.js` | kill/stop 用例把 120s/3s 的等待压到 500ms；`add` 用例 `it.skip`（真的 spawn 进程且依赖 `netstat`） |
+
+---
+
+## 6. 验证方式
+
+```bash
+cd /var/project/pomelo
+npm install          # 298 包，postinstall 自动应用 pomelo-admin 补丁
+npm test             # 134 passing, 3 pending, 0 failing（约 4s）
+npm run coverage     # c8
+```
+
+端到端（真实应用）：
+
+```bash
+mkdir -p /tmp/e2e && cd /tmp/e2e
+printf '1\n' | node /var/project/pomelo/bin/pomelo init ./demo   # 1=websocket 连接器
+cd demo/game-server
+ln -s /var/project/pomelo node_modules/pomelo
+node app.js                                                      # master:3005 + connector:3010
+```
+
+实测：master `startup in 95ms`，connector `startup in 120ms`，`all servers startup in 260ms`；websocket 客户端握手 `code=200`，请求 `connector.entryHandler.entry` 返回 `{"code":200,"msg":"game server is ok."}`。
+
+> `pomelo init` 会交互式询问连接器类型（1 websocket / 2 socket.io / 3 wss / 4 socket.io+wss / 5 udp / 6 mqtt），非交互环境需用管道喂入选项。
+
+---
+
+## 7. 已知遗留
+
+- `npm run lint` 退出码非 0，报的都是上游既有风格问题（缺分号、未使用参数等），非本次引入
+- 3 个 pending 为有意跳过：`console add`（环境相关）、两个 `toobusy`（原生模块未装）
+- `.travis.yml` 仍写 `node_js: 10.15.0` 与 `npm install -g grunt-cli`，未更新
+- 运行时依赖仍是老版本；如需现代化需单独一轮升级（socket.io 1.7 → 4.x 会改动 connector 协议层）
