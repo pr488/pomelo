@@ -75,7 +75,7 @@ var comp3 = function() { return {name: 'key3'}; };  // comp3.name === 'comp3'
 
 ## 3. 依赖层：`pomelo-admin@1.0.1` 的 4 个 bug
 
-用 `patch-package` 固化，`npm install` 的 `postinstall` 自动应用（`patches/pomelo-admin+1.0.1.patch`）。
+用 pnpm 的 `patchedDependencies` 固化，`pnpm install` 时自动应用（`patches/pomelo-admin@1.0.1.patch`，配置在 `pnpm-workspace.yaml`）。
 
 | 位置 | 问题 | 修法 |
 |---|---|---|
@@ -97,17 +97,33 @@ grunt 全链路移除，改为等价直跑：
 "scripts": {
   "test": "mocha",
   "coverage": "c8 mocha",
-  "lint": "jshint lib",
-  "postinstall": "patch-package"
+  "lint": "jshint lib"
 },
-"engines": { "node": ">=20" }
+"engines": { "node": ">=20" },
+"packageManager": "pnpm@12.25.1"
 ```
 
-- devDependencies：`mocha ^12`、`c8 ^10`、`jshint ^2.13.6`、`patch-package ^8`、`should ^3.3.1`、`muk ^0.5.3`
-- 删除：`grunt`、`grunt-mocha-test`、`grunt-contrib-clean`、`grunt-contrib-jshint`、`blanket`
+- devDependencies：`mocha ^12`、`c8 ^10`、`jshint ^2.13.6`、`should ^3.3.1`、`muk ^0.5.3`
+- 删除：`grunt`、`grunt-mocha-test`、`grunt-contrib-clean`、`grunt-contrib-jshint`、`blanket`、`patch-package`
 - 新增 `.mocharc.json`：spec 覆盖 `test/*.js`、`test/filters/**/*.js`、`test/manager/taskManager.js`、`test/modules/*.js`、`test/remote/*.js`、`test/service/*.js`、`test/util/*.js`，`timeout: 5000`
 
 注意：`.mocharc.json` 的 spec 会与命令行参数**叠加**，只跑单个文件要加 `--no-config`，否则仍会跑全量。
+
+### 4.1 包管理切到 pnpm
+
+- 锁文件：`pnpm-lock.yaml`（不再使用 `package-lock.json`）
+- 补丁：pnpm 原生 `patchedDependencies`，配置写在 `pnpm-workspace.yaml`（pnpm 12 已不再读取 `package.json` 的 `pnpm` 字段）：
+
+```yaml
+packages:
+  - '.'
+
+patchedDependencies:
+  pomelo-admin@1.0.1: patches/pomelo-admin@1.0.1.patch
+```
+
+- 补丁内容为相对包根目录的 unified diff（原 patch-package 补丁的 `node_modules/pomelo-admin/` 前缀已去掉），安装后 `node_modules/pomelo-admin` 的软链会带 `patch_hash=...`
+- 依赖只有 231 个硬链接，`pnpm install --frozen-lockfile` 可以在 CI 里做确定性安装
 
 运行时依赖（socket.io 1.7.2、ws 1.1.1、pomelo-rpc 1.0.7、mqtt 0.3.9 等）保持原版本，本次不走大版本升级，只做兼容性修复。
 
@@ -130,9 +146,10 @@ grunt 全链路移除，改为等价直跑：
 
 ```bash
 cd /var/project/pomelo
-npm install          # 298 包，postinstall 自动应用 pomelo-admin 补丁
-npm test             # 134 passing, 3 pending, 0 failing（约 4s）
-npm run coverage     # c8
+pnpm install              # 231 包，按 pnpm-workspace.yaml 的 patchedDependencies 自动打补丁
+pnpm test                 # 134 passing, 3 pending, 0 failing（约 4s）
+pnpm run coverage         # c8
+pnpm install --frozen-lockfile   # CI 用，按 pnpm-lock.yaml 确定性安装
 ```
 
 端到端（真实应用）：
