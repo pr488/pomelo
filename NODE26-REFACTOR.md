@@ -97,14 +97,14 @@ grunt 全链路移除，改为等价直跑：
 "scripts": {
   "test": "mocha",
   "coverage": "c8 mocha",
-  "lint": "jshint lib"
+  "lint": "eslint lib test"
 },
 "engines": { "node": ">=20" },
 "packageManager": "pnpm@12.25.1"
 ```
 
-- devDependencies：`mocha ^12`、`c8 ^10`、`jshint ^2.13.6`、`should ^3.3.1`、`muk ^0.5.3`
-- 删除：`grunt`、`grunt-mocha-test`、`grunt-contrib-clean`、`grunt-contrib-jshint`、`blanket`、`patch-package`
+- devDependencies：`mocha ^12`、`c8 ^10`、`eslint ^10`、`@eslint/js ^10`、`globals ^17`、`should ^3.3.1`、`muk ^0.5.3`
+- 删除：`grunt`、`grunt-mocha-test`、`grunt-contrib-clean`、`grunt-contrib-jshint`、`jshint`、`blanket`、`patch-package`
 - 新增 `.mocharc.json`：spec 覆盖 `test/*.js`、`test/filters/**/*.js`、`test/manager/taskManager.js`、`test/modules/*.js`、`test/remote/*.js`、`test/service/*.js`、`test/util/*.js`，`timeout: 5000`
 
 注意：`.mocharc.json` 的 spec 会与命令行参数**叠加**，只跑单个文件要加 `--no-config`，否则仍会跑全量。
@@ -124,6 +124,28 @@ patchedDependencies:
 
 - 补丁内容为相对包根目录的 unified diff（原 patch-package 补丁的 `node_modules/pomelo-admin/` 前缀已去掉），安装后 `node_modules/pomelo-admin` 的软链会带 `patch_hash=...`
 - 依赖只有 231 个硬链接，`pnpm install --frozen-lockfile` 可以在 CI 里做确定性安装
+
+### 4.2 lint 从 jshint 换成 eslint
+
+`.jshintrc` 删除，改为 ESLint 10 的 flat config（`eslint.config.js`），运行 `eslint lib test`：
+
+- 基础用 `@eslint/js` 的 recommended，`ecmaVersion: 2022`、`sourceType: commonjs`
+- `globals` 提供 Node 全局；`test/**` 额外挂 mocha 全局（`describe/it/before/after`）
+- 该仓库是 2012 年起的 ES5 代码，纯风格规则一律关掉：`curly`、`camelcase`、`eqeqeq`、`no-extra-boolean-cast`（`!!x` 是惯用写法，强转会带来 61 处无意义改动）、`no-useless-assignment`、`no-redeclare`、`no-empty`、`no-fallthrough`、`no-prototype-builtins` 等
+- `no-unused-vars` 降为 `warn`（不阻断 CI），当前 37 条 warning
+- `test/**` 关掉 `no-global-assign`（console 用例要临时替换 `process.exit` / `setTimeout`）
+
+结果：`pnpm run lint` 退出码 0、0 error / 37 warning。
+
+### 4.3 eslint 顺手挖出的 3 个真实缺陷（已修）
+
+| 位置 | 问题 | 修法 |
+|---|---|---|
+| `lib/util/utils.js` | `for (i = 1; ...)` 漏 `var`，`i` 泄漏成全局变量 | `for (var i = 1; ...)` |
+| `lib/connectors/udpconnector.js` | 全文没 require `logger`，UDP socket 出错时 `logger.error` 直接 `ReferenceError` | 补 `require('pomelo-logger').getLogger('pomelo', __filename)` |
+| `lib/modules/masterwatcher.js` | `record()` 没有 `cb` 形参却调用 `utils.invokeCallback(cb, ...)`，空消息分支必抛 `ReferenceError` | 补 `cb` 形参（与 `subscribe`/`unsubscribe` 一致） |
+
+这三处都是 jshint 的 `undef: true` 本该拦住、但历史配置没真正跑起来的问题。
 
 运行时依赖（socket.io 1.7.2、ws 1.1.1、pomelo-rpc 1.0.7、mqtt 0.3.9 等）保持原版本，本次不走大版本升级，只做兼容性修复。
 
@@ -149,6 +171,7 @@ cd /var/project/pomelo
 pnpm install              # 231 包，按 pnpm-workspace.yaml 的 patchedDependencies 自动打补丁
 pnpm test                 # 134 passing, 3 pending, 0 failing（约 4s）
 pnpm run coverage         # c8
+pnpm run lint             # eslint lib test，0 error / 37 warning
 pnpm install --frozen-lockfile   # CI 用，按 pnpm-lock.yaml 确定性安装
 ```
 
@@ -170,7 +193,7 @@ node app.js                                                      # master:3005 +
 
 ## 7. 已知遗留
 
-- `npm run lint` 退出码非 0，报的都是上游既有风格问题（缺分号、未使用参数等），非本次引入
+- `pnpm run lint` 现在退出码 0（0 error / 37 warning，warning 全是历史代码的未使用变量）
 - 3 个 pending 为有意跳过：`console add`（环境相关）、两个 `toobusy`（原生模块未装）
 - `.travis.yml` 仍写 `node_js: 10.15.0` 与 `npm install -g grunt-cli`，未更新
 - 运行时依赖仍是老版本；如需现代化需单独一轮升级（socket.io 1.7 → 4.x 会改动 connector 协议层）
