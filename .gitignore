@@ -14,6 +14,7 @@ node_modules_back/*
 *.sublime-workspace
 lib/doc/
 lib-cov/
+coverage/
 coverage.html
 .DS_Store
 .idea/*

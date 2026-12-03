@@ -1,0 +1,9 @@
+{
+  "all": true,
+  "include": ["lib/**/*.js"],
+  "exclude": ["test/**", "template/**", "coverage/**"],
+  "reporter": ["text", "text-summary", "html", "lcov"],
+  "report-dir": "coverage",
+  "temp-directory": "coverage/tmp",
+  "clean": true
+}
