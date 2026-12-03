@@ -224,5 +224,5 @@ node app.js                                                      # master:3005 +
 
 - `pnpm run lint` 现在退出码 0（0 error / 37 warning，warning 全是历史代码的未使用变量）
 - 3 个 pending 为有意跳过：`console add`（环境相关）、两个 `toobusy`（原生模块未装）
-- `.travis.yml` 仍写 `node_js: 10.15.0` 与 `npm install -g grunt-cli`，未更新
+- `.travis.yml` 已改为 Node 26 + pnpm（`pnpm install --frozen-lockfile`、`pnpm run lint`、`pnpm test`），但 Travis 本身是旧一代 CI，实际项目更建议迁 GitHub Actions
 - 运行时依赖仍是老版本；如需现代化需单独一轮升级（socket.io 1.7 → 4.x 会改动 connector 协议层）

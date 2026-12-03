@@ -1,5 +1,10 @@
 language: node_js
 node_js:
-  - "10.15.0"
-before_script:
-  - npm install -g grunt-cli
+  - "26"
+cache: pnpm
+install:
+  - npm install -g pnpm
+  - pnpm install --frozen-lockfile
+script:
+  - pnpm run lint
+  - pnpm test
