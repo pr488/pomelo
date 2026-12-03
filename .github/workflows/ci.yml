@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [master, refactor]
   pull_request:
-    branches: [master]
+    branches: [master, refactor]
 
 # 同一分支的旧运行直接取消，省 runner 时间
 concurrency:
