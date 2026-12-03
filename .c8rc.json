@@ -5,5 +5,10 @@
   "reporter": ["text", "text-summary", "html", "lcov"],
   "report-dir": "coverage",
   "temp-directory": "coverage/tmp",
-  "clean": true
+  "clean": true,
+  "check-coverage": true,
+  "lines": 44,
+  "functions": 69,
+  "branches": 73,
+  "statements": 44
 }

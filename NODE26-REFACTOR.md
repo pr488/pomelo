@@ -177,7 +177,7 @@ pnpm run coverage            # 跑测试 + 出报告，终端给表格
 
 - `all: true` 会把**没被任何用例加载过的源文件**也算进分母，否则只统计执行过的文件，覆盖率会虚高（之前 80.22% 就是这种口径）
 - 当前（all 口径）：Statements 44.94%（4398/9785）、Branches 74.69%、Functions 70.6%
-- 要卡 CI 阈值，在 `.c8rc.json` 里加 `"check-coverage": true, "lines": 60, "functions": 60`（先按现状取一个略低的基线，再逐步抬高）
+- 阈值已开启（`"check-coverage": true`）：`lines 44` / `statements 44` / `functions 69` / `branches 73`。取值就是当前基线再往下留一点余量，作用是**防回退**（有人删测试或加裸代码会被 `pnpm run coverage` 拦下来），不是「达标线」。想提高到 60% 得先补测试：缺口主要在 `lib/master`、`lib/components`、`lib/pushSchedulers` 这些整块没被覆盖的目录
 - `coverage/` 已加入 `.gitignore`，c8 的临时数据在 `coverage/tmp`
 
 ---
@@ -226,5 +226,5 @@ CI（`.github/workflows/ci.yml`）：Node 20 / 22 / 26 三档矩阵跑 `lint` + 
 
 - `pnpm run lint` 现在退出码 0（0 error / 37 warning，warning 全是历史代码的未使用变量）
 - 3 个 pending 为有意跳过：`console add`（环境相关）、两个 `toobusy`（原生模块未装）
-- CI 已从 Travis 迁到 GitHub Actions（`.travis.yml` 删除）；覆盖率的 `check-coverage` 阈值仍未开启，等基线稳定后再按 60% 起卡
+- CI 已从 Travis 迁到 GitHub Actions（`.travis.yml` 删除）；覆盖率 `check-coverage` 阈值已开启并按当前基线设了防回退水位（见 4.4）
 - 运行时依赖仍是老版本；如需现代化需单独一轮升级（socket.io 1.7 → 4.x 会改动 connector 协议层）
