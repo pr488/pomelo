@@ -218,11 +218,13 @@ node app.js                                                      # master:3005 +
 
 > `pomelo init` 会交互式询问连接器类型（1 websocket / 2 socket.io / 3 wss / 4 socket.io+wss / 5 udp / 6 mqtt），非交互环境需用管道喂入选项。
 
+CI（`.github/workflows/ci.yml`）：Node 20 / 22 / 26 三档矩阵跑 `lint` + `test`，另有一个 Node 26 的 job 跑 `coverage` 并上传 `coverage/` 产物。三档在本地 nvm 实跑均 134 passing / 0 failing（20.20.2、22.23.5、26.13.1），所以矩阵基线是真绿而不是赌的。
+
 ---
 
 ## 7. 已知遗留
 
 - `pnpm run lint` 现在退出码 0（0 error / 37 warning，warning 全是历史代码的未使用变量）
 - 3 个 pending 为有意跳过：`console add`（环境相关）、两个 `toobusy`（原生模块未装）
-- `.travis.yml` 已改为 Node 26 + pnpm（`pnpm install --frozen-lockfile`、`pnpm run lint`、`pnpm test`），但 Travis 本身是旧一代 CI，实际项目更建议迁 GitHub Actions
+- CI 已从 Travis 迁到 GitHub Actions（`.travis.yml` 删除）；覆盖率的 `check-coverage` 阈值仍未开启，等基线稳定后再按 60% 起卡
 - 运行时依赖仍是老版本；如需现代化需单独一轮升级（socket.io 1.7 → 4.x 会改动 connector 协议层）
