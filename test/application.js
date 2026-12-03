@@ -477,14 +477,11 @@ describe('application test', function(){
         {id: 'path-server-1', serverType: 'path', host: '127.0.0.1', port: 2235}
       ];
       var delIds = ['area-server-1'];
-      var addCount = 0;
-      var delCount = 0;
 
       app.init({base: mockBase});
       app.event.on(pomelo.events.ADD_SERVERS, function(servers) {
         // check event args
         newServers.should.eql(servers);
-        addCount++;
       });
 
       app.event.on(pomelo.events.REMOVE_SERVERS, function(ids) {

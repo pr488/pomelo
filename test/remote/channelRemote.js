@@ -3,13 +3,9 @@ var pomelo = require('../../');
 var remote = require('../../lib/common/remote/frontend/channelRemote');
 var SessionService = require('../../lib/common/service/sessionService');
 var ChannelService = require('../../lib/common/service/channelService');
-var countDownLatch = require('../../lib/util/countDownLatch');
-var MockChannelManager = require('../manager/mockChannelManager');
 
 
 var mockBase = process.cwd() + '/test';
-
-var WAIT_TIME = 200;
 
 describe('channel remote test', function() {
   describe('#pushMessage', function() {
@@ -124,7 +120,6 @@ describe('channel remote test', function() {
       var mockRoute = 'mock-route-string';
       var mockMsg = {msg: 'some test msg'};
       var invokeCount = 0;
-      var invokeUids = [];
 
       var sessionService = new SessionService();
       var channelService = new ChannelService();

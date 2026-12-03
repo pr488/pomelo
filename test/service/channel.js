@@ -116,7 +116,6 @@ describe('channel test', function() {
       var mockRpcInvoke = function(sid, rmsg, cb) {
         invokeCount++;
         var args = rmsg.args;
-        var route = args[0];
         var msg = args[1];
         var uids = args[2];
         mockMsg.should.eql(msg);

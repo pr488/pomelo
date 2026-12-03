@@ -1,5 +1,5 @@
 var utils = require('../../lib/util/utils');
-var should = require('should');
+require('should');
 
 describe('utils test', function() {
   describe('#invokeCallback', function() {

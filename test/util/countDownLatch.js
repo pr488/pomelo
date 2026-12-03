@@ -1,23 +1,7 @@
 var CountDownLatch = require('../../lib/util/countDownLatch');
-var should = require('should');
-
-var cbCreator = (function() {
-  var count =0;
-
-  return {
-    callback: function() {
-      count++;
-    },
-    getCount: function() {
-      return count;
-    },
-    count: count
-  };
-})();
+require('should');
 
 describe('countdown latch test', function() {
-  var countDownLatch1;
-  var countDownLatch2;
 
   describe('#count down', function() {
     it('should invoke the callback after the done method was invoked the specified times', function(done) {

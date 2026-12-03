@@ -1,5 +1,4 @@
 var should = require('should');
-var pomelo = require('../../');
 var consoleModule = require('../../lib/modules/console');
 
 describe('console module test', function() {
@@ -65,7 +64,6 @@ describe('console module test', function() {
 	describe('#clientHandler', function() {
     var _exit;
     var _setTimeout;
-    var exitCount = 0;
 
     before(function(done) {
       _exit = process.exit;
@@ -116,7 +114,7 @@ describe('console module test', function() {
 		var module = new consoleModule(opts);
 		it('should execute kill command', function(done) {
 			var msg = {signal: 'kill'};
-      process.exit = function() {exitCount++;};
+      process.exit = function() {};
       // 压缩 master kill / stop 的等待时间（原值 120s / 3s），避免用例无谓地跑几秒
       setTimeout = function(cb, timeout) {
         if (timeout > 500) {

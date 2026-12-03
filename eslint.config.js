@@ -32,8 +32,9 @@ module.exports = [
       // 该代码库里 !!x 是惯用写法，转换会带来大量无意义的改动
       'no-extra-boolean-cast': 'off',
       'no-useless-assignment': 'off',
-      // 未使用变量保守处理：先只提示，不阻断
-      'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none', varsIgnorePattern: '^_' }],
+      // 未使用变量已在 2026-12 全量清理（37 处），提升为 error 防回退；
+      // args 仍然不检查：回调形参保留是为了对齐签名，删掉反而降低可读性
+      'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', varsIgnorePattern: '^_' }],
     },
   },
   {

@@ -1,7 +1,6 @@
 var should = require('should');
 var timeFilter = require('../../../lib/filters/handler/time');
 var FilterService = require('../../../lib/common/service/filterService');
-var util = require('util');
 var mockSession = {
   key : "123"
 };

@@ -1,5 +1,4 @@
 var should = require('should');
-var pomelo = require('../../');
 var SessionService = require('../../lib/common/service/sessionService');
 
 describe('session service test', function() {
@@ -39,7 +38,7 @@ describe('session service test', function() {
       var sid = 1, fid = 'frontend-server-1', socket = {};
       var uid = 'py', test_uid = 'test';
 
-      var session = service.create(sid, fid, socket);
+      service.create(sid, fid, socket);
 
       service.bind(sid, uid, null);
 
@@ -75,7 +74,7 @@ describe('session service test', function() {
       var sid = 1, fid = 'frontend-server-1', socket = {};
       var uid = 'py';
 
-      var session = service.create(sid, fid, socket);
+      service.create(sid, fid, socket);
 
       service.unbind(sid, uid, function(err) {
         should.exist(err);
@@ -87,7 +86,7 @@ describe('session service test', function() {
       var sid = 1, fid = 'frontend-server-1', socket = {};
       var uid = 'py';
 
-      var session = service.create(sid, fid, socket);
+      service.create(sid, fid, socket);
       service.bind(sid, uid, null);
 
       service.unbind(sid, uid, function(err) {
@@ -105,7 +104,7 @@ describe('session service test', function() {
       var sid = 1, fid = 'frontend-server-1', socket = {};
       var uid = 'changchang';
 
-      var session = service.create(sid, fid, socket);
+      service.create(sid, fid, socket);
 
       service.bind(sid, uid, function(err) {
         service.remove(sid);
@@ -308,7 +307,6 @@ describe('session service test', function() {
     it('should iterate all created sessions', function(done) {
       var service = new SessionService();
       var sid = 1, fid = 'frontend-server-1', socket = {};
-      var eventCount = 0;
 
       var outter_session = service.create(sid, fid, socket);
 
@@ -449,7 +447,6 @@ describe('frontend session test', function() {
     it('should equal frontend session after export', function(done) {
       var service = new SessionService();
       var sid = 1, fid = 'frontend-server-1', socket = {};
-      var uid = 'py';
 
       var session = service.create(sid, fid, socket);
       var fsession = session.toFrontendSession();

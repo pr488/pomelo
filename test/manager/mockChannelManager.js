@@ -30,7 +30,7 @@ MockManager.prototype.add = function(name, uid, sid, cb) {
 
 MockManager.prototype.leave = function(name, uid, sid, cb) {
   var key = genKey(this, name, sid);
-  var res = deleteFrom(uid, this.usersMap[key]);
+  deleteFrom(uid, this.usersMap[key]);
   if(this.usersMap[key] && this.usersMap[key].length === 0) {
     delete this.usersMap[sid];
   }
