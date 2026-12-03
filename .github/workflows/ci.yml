@@ -20,13 +20,13 @@ jobs:
       matrix:
         node: [20, 22, 26]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # 不在这里写 version：由 package.json 的 packageManager 提供，
       # 两处同时声明会触发 ERR_PNPM_BAD_PM_VERSION
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
           cache: pnpm
@@ -44,11 +44,11 @@ jobs:
     name: coverage (node 26)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: pnpm
@@ -61,7 +61,7 @@ jobs:
 
       - name: Upload report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-html
           path: coverage/
