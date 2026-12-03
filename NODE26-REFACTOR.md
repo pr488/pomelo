@@ -132,10 +132,10 @@ patchedDependencies:
 - 基础用 `@eslint/js` 的 recommended，`ecmaVersion: 2022`、`sourceType: commonjs`
 - `globals` 提供 Node 全局；`test/**` 额外挂 mocha 全局（`describe/it/before/after`）
 - 该仓库是 2012 年起的 ES5 代码，纯风格规则一律关掉：`curly`、`camelcase`、`eqeqeq`、`no-extra-boolean-cast`（`!!x` 是惯用写法，强转会带来 61 处无意义改动）、`no-useless-assignment`、`no-redeclare`、`no-empty`、`no-fallthrough`、`no-prototype-builtins` 等
-- `no-unused-vars` 降为 `warn`（不阻断 CI），当前 37 条 warning
+- `no-unused-vars` 为 `error`：原有 37 处未使用变量已全量清理（见 4.5），现在 0 问题
 - `test/**` 关掉 `no-global-assign`（console 用例要临时替换 `process.exit` / `setTimeout`）
 
-结果：`pnpm run lint` 退出码 0、0 error / 37 warning。
+结果：`pnpm run lint` 退出码 0、0 error / 0 warning。
 
 ### 4.3 eslint 顺手挖出的 3 个真实缺陷（已修）
 
@@ -147,11 +147,23 @@ patchedDependencies:
 
 这三处都是 jshint 的 `undef: true` 本该拦住、但历史配置没真正跑起来的问题。
 
+### 4.4 未使用变量清理（37 处）
+
+全部来自 `no-unused-vars`，按性质分三类处理，**没有一处是为了过 lint 而加 `_` 前缀糊弄**：
+
+| 类型 | 处理 | 例子 |
+|---|---|---|
+| 纯死代码 | 直接删 | `handlerService.js` 末尾那个没人调用的 `getResp()`（连结尾分号都没有）、`common/handler.js` 的 `ST_CLOSED`、`mqtt/generate.js` 的 `require('crypto')`、`udpconnector.js` 里 `Package`/`Message` 两行（连同只服务于它们的 `require('pomelo-protocol')`） |
+| 只写不读的计数器 | 删声明 + 删自增 | `test/application.js` 的 `addCount`、`test/modules/console.js` 的 `exitCount`（`process.exit` 桩改成空函数体，语义不变） |
+| 赋值但未使用 | 保留调用、去掉赋值 | `test/util/utils.js` 等 `var should = require('should')` → `require('should')`（**must keep**，`.should` 断言依赖这个 require 的副作用）；`var session = service.create(...)` → `service.create(...)`；`var child = exec(...)` → `exec(...)` |
+
+清理后 `pnpm test` 仍是 134 passing / 3 pending / 0 failing，`pnpm run lint` 0 error / 0 warning。
+
 运行时依赖（socket.io 1.7.2、ws 1.1.1、pomelo-rpc 1.0.7、mqtt 0.3.9 等）保持原版本，本次不走大版本升级，只做兼容性修复。
 
 `gruntfile.js` 与 `coverage/blanket.js`（blanket 的挂载器）已删除，仓库里不再有任何 grunt / blanket 引用。
 
-### 4.4 覆盖率：c8 + HTML 报告
+### 4.5 覆盖率：c8 + HTML 报告
 
 `.c8rc.json`：
 
@@ -200,7 +212,7 @@ cd /var/project/pomelo
 pnpm install              # 231 包，按 pnpm-workspace.yaml 的 patchedDependencies 自动打补丁
 pnpm test                 # 134 passing, 3 pending, 0 failing（约 4s）
 pnpm run coverage         # c8，产出终端表格 + coverage/index.html
-pnpm run lint             # eslint lib test，0 error / 37 warning
+pnpm run lint             # eslint lib test，0 error / 0 warning
 pnpm install --frozen-lockfile   # CI 用，按 pnpm-lock.yaml 确定性安装
 ```
 
@@ -224,7 +236,7 @@ CI（`.github/workflows/ci.yml`）：Node 20 / 22 / 26 三档矩阵跑 `lint` + 
 
 ## 7. 已知遗留
 
-- `pnpm run lint` 现在退出码 0（0 error / 37 warning，warning 全是历史代码的未使用变量）
+- `pnpm run lint` 现在退出码 0（0 error / 0 warning，未使用变量已全量清理并提升为 error）
 - 3 个 pending 为有意跳过：`console add`（环境相关）、两个 `toobusy`（原生模块未装）
-- CI 已从 Travis 迁到 GitHub Actions（`.travis.yml` 删除）；覆盖率 `check-coverage` 阈值已开启并按当前基线设了防回退水位（见 4.4）
+- CI 已从 Travis 迁到 GitHub Actions（`.travis.yml` 删除）；覆盖率 `check-coverage` 阈值已开启并按当前基线设了防回退水位（见 4.5）
 - 运行时依赖仍是老版本；如需现代化需单独一轮升级（socket.io 1.7 → 4.x 会改动 connector 协议层）
