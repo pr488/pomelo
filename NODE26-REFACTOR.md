@@ -149,7 +149,36 @@ patchedDependencies:
 
 运行时依赖（socket.io 1.7.2、ws 1.1.1、pomelo-rpc 1.0.7、mqtt 0.3.9 等）保持原版本，本次不走大版本升级，只做兼容性修复。
 
-`gruntfile.js` 保留在仓库里但已无任何脚本引用，可按需删除或改造成「用 `grunt-shell` 包一层 npm scripts」。
+`gruntfile.js` 与 `coverage/blanket.js`（blanket 的挂载器）已删除，仓库里不再有任何 grunt / blanket 引用。
+
+### 4.4 覆盖率：c8 + HTML 报告
+
+`.c8rc.json`：
+
+```json
+{
+  "all": true,
+  "include": ["lib/**/*.js"],
+  "exclude": ["test/**", "template/**", "coverage/**"],
+  "reporter": ["text", "text-summary", "html", "lcov"],
+  "report-dir": "coverage",
+  "temp-directory": "coverage/tmp",
+  "clean": true
+}
+```
+
+看报告：
+
+```bash
+pnpm run coverage            # 跑测试 + 出报告，终端给表格
+# 浏览器打开 coverage/index.html（目录树 + 单文件行级高亮）
+# WSL 里可以直接：explorer.exe coverage/index.html
+```
+
+- `all: true` 会把**没被任何用例加载过的源文件**也算进分母，否则只统计执行过的文件，覆盖率会虚高（之前 80.22% 就是这种口径）
+- 当前（all 口径）：Statements 44.94%（4398/9785）、Branches 74.69%、Functions 70.6%
+- 要卡 CI 阈值，在 `.c8rc.json` 里加 `"check-coverage": true, "lines": 60, "functions": 60`（先按现状取一个略低的基线，再逐步抬高）
+- `coverage/` 已加入 `.gitignore`，c8 的临时数据在 `coverage/tmp`
 
 ---
 
@@ -170,7 +199,7 @@ patchedDependencies:
 cd /var/project/pomelo
 pnpm install              # 231 包，按 pnpm-workspace.yaml 的 patchedDependencies 自动打补丁
 pnpm test                 # 134 passing, 3 pending, 0 failing（约 4s）
-pnpm run coverage         # c8
+pnpm run coverage         # c8，产出终端表格 + coverage/index.html
 pnpm run lint             # eslint lib test，0 error / 37 warning
 pnpm install --frozen-lockfile   # CI 用，按 pnpm-lock.yaml 确定性安装
 ```
